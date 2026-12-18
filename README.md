@@ -1,7 +1,80 @@
 # StreamRecovery
 
-What happens if a consumer updates the balance and crashes before it records the next offset?
+**A consumer writes a $25 payment, then crashes. On restart, the ledger shows $107.50 instead of $82.50.** The payment reached disk. The record of processing it did not.
 
-The [Kafka and Flink test](integration/) starts a broker, checkpoints a $100 sale, fails while processing a $15 refund and restores the operator. A second copy of the sale and a $10 refund follow. The expected final balance is $75.
+[Try the crash replay](https://mekala27-45.github.io/stream-recovery/) · [Inspect all 36 runs](docs/report.json) · [Run Kafka and Flink](integration/) · [Download the package](https://github.com/mekala27-45/stream-recovery/releases/latest) · [Check CI](https://github.com/mekala27-45/stream-recovery/actions/workflows/recovery.yml)
 
-Run `bash integration/check.sh` with Docker, Java 17 and Maven. [Inspect the test run](https://github.com/mekala27-45/stream-recovery/actions/workflows/recovery.yml).
+Start at offset 1 and switch from **Split commits** to **Atomic commit**. Then try offset 3, where the same payment arrives at a new position. Both strategies recognize the saved payment ID. At offset 4, a repeated refund makes the error go in the other direction.
+
+## What failed?
+
+Six synthetic deliveries contain five distinct events across two accounts. A Python worker exits abruptly at one of three points for each delivery. A new connection reads what SQLite persisted and resumes from the stored offset. An independent calculation counts each unique event once.
+
+| Crash point | Split commits correct | Atomic commit correct |
+| --- | ---: | ---: |
+| Before writing the balance | 6/6 | 6/6 |
+| After the balance step, before saving the ID and offset | 1/6 | 6/6 |
+| After the final commit | 6/6 | 6/6 |
+| **Total** | **13/18** | **18/18** |
+
+The one surviving split case in the middle row is the duplicate at offset 3. The previous delivery already saved its ID. Every other event in that row changes the balance twice, including the $6 refund. These counts describe a fixed experiment, not a production failure rate.
+
+## Run it locally
+
+Use Python 3.11 or newer with SQLite 3.37 or newer. The Python replay has no third-party runtime dependencies. From the repository root, run these commands.
+
+```sh
+python -m stream_recovery examples/deliveries.json --offset 1 --mode atomic
+python -m stream_recovery examples/deliveries.json --offset 1 --mode split
+```
+
+The second command intentionally exits with code 1 to flag the extra $25. Add `--point before_write` or `--point after_commit` to move the crash. The default is `after_write`. Install with `python -m pip install .` to use the `stream-recovery` command outside the checkout.
+
+```sh
+python -m stream_recovery examples/deliveries.json --check docs/report.json
+python -m unittest discover -s tests -v
+node --test web-tests/*.test.mjs
+```
+
+Use Node 22 for the browser logic tests. To inspect the demo locally, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs` and open [localhost](http://127.0.0.1:8000/). The browser reads recorded results. It does not execute the worker.
+
+## Where the transaction matters
+
+```mermaid
+flowchart TD
+  A["Read delivery"] --> B{"Event ID already applied?"}
+  B -->|Yes| C["Advance the next offset"]
+  B -->|No| D{"Commit strategy"}
+  D -->|Split| E["Commit balance"]
+  E --> F["Commit ID and next offset"]
+  D -->|Atomic| G["Commit balance, ID and next offset"]
+  C --> H["Read next delivery"]
+  F --> H
+  G --> H
+```
+
+With split commits, a crash between the two transactions leaves the balance ahead of the checkpoint. With one transaction, SQLite either keeps all three changes or rolls them back. The [replay harness](stream_recovery/replay.py) runs a separate process for each trial. The [worker](stream_recovery/ledger.py) uses `os._exit` so application cleanup cannot hide a partial write.
+
+### Try another input
+
+Copy [deliveries.json](examples/deliveries.json). The array position is the offset. Each record has an `event_id`, an `account` and signed integer `cents`. A repeated ID must carry the same account and amount. Conflicting records fail validation before any write. A stored fingerprint prevents reuse of a checkpoint with a changed log or strategy.
+
+Run `python -m stream_recovery your-log.json --matrix` to emit a fresh comparison. It launches six workers per delivery. Use small fixtures. Single runs exit with 0 for a match, 1 for a mismatch and 2 for invalid input or execution errors. Matrix generation includes both outcomes by design. The check command compares the complete result to a saved report.
+
+## Separate Kafka and Flink test
+
+The [Java integration test](integration/src/test/java/RecoveryTest.java) starts with a $100 sale in Kafka. Once Flink completes a checkpoint, the test publishes two refunds and a repeated sale. It fails the operator immediately after applying the first refund. The restart must restore the original balance, read that refund again and suppress the duplicate sale. The [observed run](https://github.com/mekala27-45/stream-recovery/actions/runs/50355436184) ended at **$75**.
+
+```sh
+bash integration/check.sh
+```
+
+Use Linux, Docker, JDK 17 and Maven. The script starts a loopback-only Kafka broker and stops it on exit. [See the expected trace and prerequisites](integration/README.md).
+
+## Scope
+
+The local exercise assumes one writer, one fixed partition, one currency and a ledger in the same database as the checkpoint. It tests process exits, not power failure. The Flink test covers managed state and a source position on a local cluster. Neither test promises exactly-once side effects in an external payment API. Both keep all seen IDs. A long-running service would need a retention policy tied to its replay window.
+
+Gemini proposed an initial offset-based replay. This implementation compares two commit boundaries and tracks event IDs separately so a retry at a different offset is observable.
+
+[Apache License 2.0](LICENSE)

@@ -21,3 +21,115 @@ jobs:
           cache: maven
       - name: Restore Flink state and Kafka position after a failed refund
         run: bash integration/check.sh
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Reproduce every crash and compare the stored evidence
+        run: |
+          python -m unittest discover -s tests -v
+          node --test web-tests/*.test.mjs
+      - name: Build and verify the installed command outside the checkout
+        run: |
+          python -m pip install build
+          python -m build
+          python -m pip install dist/*.whl
+          cd "$RUNNER_TEMP"
+          stream-recovery "$GITHUB_WORKSPACE/examples/deliveries.json" --check "$GITHUB_WORKSPACE/docs/report.json"
+          stream-recovery "$GITHUB_WORKSPACE/examples/deliveries.json" --offset 1
+      - uses: actions/upload-artifact@v4
+        if: matrix.python == '3.12'
+        with:
+          name: package
+          path: dist/
+          if-no-files-found: error
+  deploy:
+    needs: [replay, flink]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - uses: actions/deploy-pages@v4
+        id: pages
+      - name: Check the published replay against the tested files
+        run: |
+          set -euo pipefail
+          for file in index.html report.json app.js styles.css; do
+            path="$file"
+            if [[ "$file" == index.html ]]; then path=""; fi
+            curl -fsSL --max-time 15 --retry 6 --retry-all-errors --retry-delay 8 \
+              "https://mekala27-45.github.io/stream-recovery/$path?rev=$GITHUB_SHA" -o "$RUNNER_TEMP/$file"
+            cmp "docs/$file" "$RUNNER_TEMP/$file"
+            echo "Verified $file"
+          done
+  release:
+    needs: deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release StreamRecovery v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: dist/
+      - name: Validate release version and archive
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("../pyproject.toml", "rb"))["project"]["version"])')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(git log -1 --pretty=%s)" = "Release StreamRecovery v$version"
+          test -s "../releases/v$version.md"
+          test -s "stream_recovery_lab-$version-py3-none-any.whl"
+          for file in docs/report.json examples/deliveries.json integration/check.sh; do
+            tar -xOf "stream_recovery_lab-$version.tar.gz" "stream_recovery_lab-$version/$file" | cmp - "../$file"
+          done
+          sha256sum *.whl *.tar.gz > SHA256SUMS
+          echo "TAG=v$version" >> "$GITHUB_ENV"
+      - name: Attach the tested wheel, source archive and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" dist/*.whl dist/*.tar.gz dist/SHA256SUMS \
+              --target "$GITHUB_SHA" --title "StreamRecovery $TAG" --notes-file "releases/$TAG.md"
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh release download "$TAG" --dir downloaded
+          cmp dist/SHA256SUMS downloaded/SHA256SUMS
+          cd downloaded
+          sha256sum -c SHA256SUMS

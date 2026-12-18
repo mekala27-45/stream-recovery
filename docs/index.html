@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Inspect recorded SQLite crash tests. Compare the same payment stream with and without an atomic checkpoint.">
+  <title>StreamRecovery · Crash replay</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to replay</a>
+  <header>
+    <div class="wrap nav">
+      <a href="./" class="brand">
+        <svg viewBox="0 0 36 36" width="32" height="32" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true">
+          <path d="M5 9h19a9 9 0 0 1 0 18H10m6-6-6 6 6 6M3 17h18"/>
+        </svg>
+        StreamRecovery
+      </a>
+      <a href="https://github.com/mekala27-45/stream-recovery">Source code <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="wrap" id="main">
+    <div class="intro">
+      <p class="eyebrow">SQLite · Recorded crash tests</p>
+      <h1>Can a payment count twice?</h1>
+      <p>Choose when the consumer crashes. Compare what survives when the balance and the next offset are saved separately or together.</p>
+    </div>
+    <p id="loading" role="status">Loading the recorded runs…</p>
+    <noscript>Enable JavaScript to explore the results or <a href="./report.json">read the recorded runs</a>.</noscript>
+    <div id="experiment" hidden>
+      <div class="columns">
+        <section class="controls" id="settings" aria-label="Crash settings">
+          <div class="controls-head">
+            <h2>Choose an offset</h2>
+            <button id="reset" type="button">Reset <span aria-hidden="true">↺</span></button>
+          </div>
+          <p class="hint">Each offset marks one delivery in the input stream.</p>
+          <div id="offsets" role="group" aria-label="Delivery offset"></div>
+          <div class="ticket">
+            <span id="event"></span>
+            <strong id="amount"></strong>
+            <span id="delivery"></span>
+          </div>
+          <h2>When does it crash?</h2>
+          <div class="points" role="group" aria-label="Crash point">
+            <button data-point="before_write"><span>Before the write</span><small>The consumer has just read the event.</small></button>
+            <button data-point="after_write"><span>After the balance step</span><small>The next offset has yet to be saved.</small></button>
+            <button data-point="after_commit"><span>After the commit</span><small>The next offset is on disk.</small></button>
+          </div>
+          <a class="jump" href="#results">Compare recovered balances ↓</a>
+        </section>
+        <section class="results" id="results" aria-labelledby="result-heading">
+          <div class="result-head">
+            <h2 id="result-heading">After restart</h2>
+            <span id="status"></span>
+          </div>
+          <div class="modes" role="group" aria-label="Commit strategy">
+            <button data-mode="split">Split commits<strong></strong></button>
+            <button data-mode="atomic">Atomic commit<strong></strong></button>
+          </div>
+          <div class="metrics">
+            <span>Expected<strong id="expected"></strong></span>
+            <span>Difference<strong id="delta"></strong></span>
+          </div>
+          <p id="explanation"></p>
+          <dl>
+            <div><dt>Stored next offset</dt><dd id="checkpoint"></dd></div>
+            <div><dt>Deliveries after restart</dt><dd id="resumed"></dd></div>
+          </dl>
+          <table>
+            <caption class="sr">Account balances in the selected run</caption>
+            <thead><tr><th scope="col">Account</th><th scope="col">At crash</th><th scope="col">Final</th><th scope="col">Expected</th></tr></thead>
+            <tbody id="balances"></tbody>
+          </table>
+          <a class="jump" href="#settings">Choose another crash ↑</a>
+          <div class="sr" id="announcement" role="status" aria-atomic="true"></div>
+        </section>
+      </div>
+      <details>
+        <summary>How the replay works</summary>
+        <p>These are recorded SQLite runs on a synthetic stream with one partition. The next offset tells the consumer where to resume. The expected balance counts each event ID once, including refunds as negative amounts.</p>
+        <p>Split commits save the balance first. A second transaction saves the event ID and next offset. An atomic commit saves all three changes in one transaction. Select the second delivery of a repeated event to see how a saved ID prevents a duplicate.</p>
+      </details>
+    </div>
+    <footer>
+      <a href="https://mekala27-45.github.io/">Ajay Mekala ↗</a>
+      <a href="./report.json">Replay data · JSON ↗</a>
+    </footer>
+  </main>
+</body>
+</html>

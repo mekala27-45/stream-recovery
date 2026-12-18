@@ -1,0 +1,565 @@
+{
+  "events": [
+    {
+      "event_id": "pay-01",
+      "account": "A",
+      "cents": 4000
+    },
+    {
+      "event_id": "pay-02",
+      "account": "B",
+      "cents": 2500
+    },
+    {
+      "event_id": "pay-03",
+      "account": "A",
+      "cents": 1600
+    },
+    {
+      "event_id": "pay-02",
+      "account": "B",
+      "cents": 2500
+    },
+    {
+      "event_id": "refund-01",
+      "account": "A",
+      "cents": -600
+    },
+    {
+      "event_id": "pay-04",
+      "account": "B",
+      "cents": 750
+    }
+  ],
+  "expected": {
+    "A": 5000,
+    "B": 3250
+  },
+  "runs": [
+    {
+      "mode": "atomic",
+      "offset": 0,
+      "point": "before_write",
+      "checkpoint": 0,
+      "at_crash": {},
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 6
+    },
+    {
+      "mode": "atomic",
+      "offset": 0,
+      "point": "after_write",
+      "checkpoint": 0,
+      "at_crash": {},
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 6
+    },
+    {
+      "mode": "atomic",
+      "offset": 0,
+      "point": "after_commit",
+      "checkpoint": 1,
+      "at_crash": {
+        "A": 4000
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 5
+    },
+    {
+      "mode": "atomic",
+      "offset": 1,
+      "point": "before_write",
+      "checkpoint": 1,
+      "at_crash": {
+        "A": 4000
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 5
+    },
+    {
+      "mode": "atomic",
+      "offset": 1,
+      "point": "after_write",
+      "checkpoint": 1,
+      "at_crash": {
+        "A": 4000
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 5
+    },
+    {
+      "mode": "atomic",
+      "offset": 1,
+      "point": "after_commit",
+      "checkpoint": 2,
+      "at_crash": {
+        "A": 4000,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 4
+    },
+    {
+      "mode": "atomic",
+      "offset": 2,
+      "point": "before_write",
+      "checkpoint": 2,
+      "at_crash": {
+        "A": 4000,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 4
+    },
+    {
+      "mode": "atomic",
+      "offset": 2,
+      "point": "after_write",
+      "checkpoint": 2,
+      "at_crash": {
+        "A": 4000,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 4
+    },
+    {
+      "mode": "atomic",
+      "offset": 2,
+      "point": "after_commit",
+      "checkpoint": 3,
+      "at_crash": {
+        "A": 5600,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 3
+    },
+    {
+      "mode": "atomic",
+      "offset": 3,
+      "point": "before_write",
+      "checkpoint": 3,
+      "at_crash": {
+        "A": 5600,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 3
+    },
+    {
+      "mode": "atomic",
+      "offset": 3,
+      "point": "after_write",
+      "checkpoint": 3,
+      "at_crash": {
+        "A": 5600,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 3
+    },
+    {
+      "mode": "atomic",
+      "offset": 3,
+      "point": "after_commit",
+      "checkpoint": 4,
+      "at_crash": {
+        "A": 5600,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 2
+    },
+    {
+      "mode": "atomic",
+      "offset": 4,
+      "point": "before_write",
+      "checkpoint": 4,
+      "at_crash": {
+        "A": 5600,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 2
+    },
+    {
+      "mode": "atomic",
+      "offset": 4,
+      "point": "after_write",
+      "checkpoint": 4,
+      "at_crash": {
+        "A": 5600,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 2
+    },
+    {
+      "mode": "atomic",
+      "offset": 4,
+      "point": "after_commit",
+      "checkpoint": 5,
+      "at_crash": {
+        "A": 5000,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 1
+    },
+    {
+      "mode": "atomic",
+      "offset": 5,
+      "point": "before_write",
+      "checkpoint": 5,
+      "at_crash": {
+        "A": 5000,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 1
+    },
+    {
+      "mode": "atomic",
+      "offset": 5,
+      "point": "after_write",
+      "checkpoint": 5,
+      "at_crash": {
+        "A": 5000,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 1
+    },
+    {
+      "mode": "atomic",
+      "offset": 5,
+      "point": "after_commit",
+      "checkpoint": 6,
+      "at_crash": {
+        "A": 5000,
+        "B": 3250
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 0
+    },
+    {
+      "mode": "split",
+      "offset": 0,
+      "point": "before_write",
+      "checkpoint": 0,
+      "at_crash": {},
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 6
+    },
+    {
+      "mode": "split",
+      "offset": 0,
+      "point": "after_write",
+      "checkpoint": 0,
+      "at_crash": {
+        "A": 4000
+      },
+      "recovered": {
+        "A": 9000,
+        "B": 3250
+      },
+      "resumed": 6
+    },
+    {
+      "mode": "split",
+      "offset": 0,
+      "point": "after_commit",
+      "checkpoint": 1,
+      "at_crash": {
+        "A": 4000
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 5
+    },
+    {
+      "mode": "split",
+      "offset": 1,
+      "point": "before_write",
+      "checkpoint": 1,
+      "at_crash": {
+        "A": 4000
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 5
+    },
+    {
+      "mode": "split",
+      "offset": 1,
+      "point": "after_write",
+      "checkpoint": 1,
+      "at_crash": {
+        "A": 4000,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 5750
+      },
+      "resumed": 5
+    },
+    {
+      "mode": "split",
+      "offset": 1,
+      "point": "after_commit",
+      "checkpoint": 2,
+      "at_crash": {
+        "A": 4000,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 4
+    },
+    {
+      "mode": "split",
+      "offset": 2,
+      "point": "before_write",
+      "checkpoint": 2,
+      "at_crash": {
+        "A": 4000,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 4
+    },
+    {
+      "mode": "split",
+      "offset": 2,
+      "point": "after_write",
+      "checkpoint": 2,
+      "at_crash": {
+        "A": 5600,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 6600,
+        "B": 3250
+      },
+      "resumed": 4
+    },
+    {
+      "mode": "split",
+      "offset": 2,
+      "point": "after_commit",
+      "checkpoint": 3,
+      "at_crash": {
+        "A": 5600,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 3
+    },
+    {
+      "mode": "split",
+      "offset": 3,
+      "point": "before_write",
+      "checkpoint": 3,
+      "at_crash": {
+        "A": 5600,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 3
+    },
+    {
+      "mode": "split",
+      "offset": 3,
+      "point": "after_write",
+      "checkpoint": 3,
+      "at_crash": {
+        "A": 5600,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 3
+    },
+    {
+      "mode": "split",
+      "offset": 3,
+      "point": "after_commit",
+      "checkpoint": 4,
+      "at_crash": {
+        "A": 5600,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 2
+    },
+    {
+      "mode": "split",
+      "offset": 4,
+      "point": "before_write",
+      "checkpoint": 4,
+      "at_crash": {
+        "A": 5600,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 2
+    },
+    {
+      "mode": "split",
+      "offset": 4,
+      "point": "after_write",
+      "checkpoint": 4,
+      "at_crash": {
+        "A": 5000,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 4400,
+        "B": 3250
+      },
+      "resumed": 2
+    },
+    {
+      "mode": "split",
+      "offset": 4,
+      "point": "after_commit",
+      "checkpoint": 5,
+      "at_crash": {
+        "A": 5000,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 1
+    },
+    {
+      "mode": "split",
+      "offset": 5,
+      "point": "before_write",
+      "checkpoint": 5,
+      "at_crash": {
+        "A": 5000,
+        "B": 2500
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 1
+    },
+    {
+      "mode": "split",
+      "offset": 5,
+      "point": "after_write",
+      "checkpoint": 5,
+      "at_crash": {
+        "A": 5000,
+        "B": 3250
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 4000
+      },
+      "resumed": 1
+    },
+    {
+      "mode": "split",
+      "offset": 5,
+      "point": "after_commit",
+      "checkpoint": 6,
+      "at_crash": {
+        "A": 5000,
+        "B": 3250
+      },
+      "recovered": {
+        "A": 5000,
+        "B": 3250
+      },
+      "resumed": 0
+    }
+  ]
+}

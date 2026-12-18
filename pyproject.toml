@@ -1,0 +1,27 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "stream-recovery-lab"
+version = "0.1.0"
+description = "Replay stream consumer failures across different SQLite transaction boundaries"
+authors = [{name = "Ajay Mekala"}]
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.scripts]
+stream-recovery = "stream_recovery.__main__:main"
+
+[project.urls]
+Homepage = "https://mekala27-45.github.io/stream-recovery/"
+Source = "https://github.com/mekala27-45/stream-recovery"
+
+[tool.hatch.build.targets.wheel]
+packages = ["stream_recovery"]
+
+[tool.hatch.build.targets.sdist]
+include = ["stream_recovery", "tests", "examples", "docs", "web-tests", "integration", "LICENSE", "README.md", "pyproject.toml"]
