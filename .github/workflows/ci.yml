@@ -1,0 +1,41 @@
+name: Batch recovery
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run batch recovery tests
+        run: python -m unittest discover -s tests -p "test_stream_recovery.py" -v
+      - name: Run replay benchmark
+        run: python -m stream_recovery.benchmark > replay-results.json
+      - name: Check recovery against the deterministic fixture
+        shell: python
+        run: |
+          import json
+          from pathlib import Path
+
+          result = json.loads(Path("replay-results.json").read_text(encoding="utf-8"))
+          print(json.dumps(result, indent=2))
+          expected = {
+              "log_records": 2345, "unique_accepted": 2000,
+              "duplicates_skipped": 294, "dlq_records": 51,
+              "late_dropped": 15, "crashes_recovered": 1,
+              "resume_offset": 450, "end_offset": 2345,
+              "exact_once_parity": True,
+          }
+          for key, value in expected.items():
+              if type(result[key]) is not type(value) or result[key] != value:
+                  raise SystemExit(f"{key} expected {value}, got {result[key]}")

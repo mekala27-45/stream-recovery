@@ -61,6 +61,27 @@ Copy [deliveries.json](examples/deliveries.json). The array position is the offs
 
 Run `python -m stream_recovery your-log.json --matrix` to emit a fresh comparison. It launches six workers per delivery. Use small fixtures. Single runs exit with 0 for a match, 1 for a mismatch and 2 for invalid input or execution errors. Matrix generation includes both outcomes by design. The check command compares the complete result to a saved report.
 
+## Batch recovery with SQLite WAL
+
+Run the [batch benchmark](stream_recovery/benchmark.py) with Python 3.11 or newer.
+
+```sh
+python -m stream_recovery.benchmark
+```
+
+The benchmark generates 2,345 deliveries and commits 150 at a time. An injected exception rolls back batch 4 before commit. A new connection starts at offset 450, the first uncommitted record, and finishes at offset 2,345. The [store](stream_recovery/store.py) writes balances, event IDs, rejected records and the next offset with its watermark in one SQLite transaction.
+
+| Expected result | Count |
+| --- | ---: |
+| Unique events applied | 2,000 |
+| Duplicate deliveries skipped | 294 |
+| Invalid amounts quarantined | 36 |
+| Events over five seconds late quarantined | 15 |
+
+The benchmark reports `exact_once_parity` when the per-account counts and sums and the total number of quarantined records match a reference calculation. [CI](.github/workflows/ci.yml) also checks the crash count and both offsets. Elapsed time and throughput depend on the machine.
+
+The batch processor accepts nonnegative amounts and tracks a watermark per partition. The signed refund example above uses a separate schema. The standalone batch example is MIT-licensed.
+
 ## Separate Kafka and Flink test
 
 The [Java integration test](integration/src/test/java/RecoveryTest.java) starts with a $100 sale in Kafka. Once Flink completes a checkpoint, the test publishes two refunds and a repeated sale. It fails the operator immediately after applying the first refund. The restart must restore the original balance, read that refund again and suppress the duplicate sale. The [observed run](https://github.com/mekala27-45/stream-recovery/actions/runs/50355436184) ended at **$75**.
