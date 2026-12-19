@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Two databases, one payment · StreamRecovery</title>
+  <meta name="description" content="Replay a worker crash between two SQLite commits. Compare an ordinary ledger with one that records every payment ID.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#replay">Skip to the replay</a>
+  <header>
+    <nav class="wrap" aria-label="Project">
+      <a href="../" class="brand">
+        <svg viewBox="0 0 36 36" width="32" height="32" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true">
+          <path d="M5 9h19a9 9 0 0 1 0 18H10m6-6-6 6 6 6M3 17h18"/>
+        </svg>
+        StreamRecovery
+      </a>
+      <a href="https://github.com/mekala27-45/stream-recovery/tree/main/stream_recovery/outbox">Source code <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main class="wrap" id="replay">
+    <div class="intro">
+      <p class="label">SQLite · Recorded crash tests</p>
+      <h1>Two databases, one payment</h1>
+      <p>A worker copies payments from an outbox to a separate ledger. Choose a recorded crash to see when a retry posts the same payment twice.</p>
+    </div>
+    <p id="loading" role="status">Loading recorded runs…</p>
+    <noscript>Enable JavaScript to explore the results or open the recorded data below.</noscript>
+    <div id="lab" hidden>
+      <section class="rail" aria-labelledby="pick">
+        <div class="row">
+          <h2 id="pick">Choose a crash point</h2>
+          <span class="tag" id="event"></span>
+        </div>
+        <div id="stops" role="group" aria-label="Crash point"></div>
+        <div id="cases" role="group" aria-label="Other scenarios"></div>
+        <p class="story" id="story"></p>
+      </section>
+
+      <section aria-labelledby="outcome">
+        <div class="row heading">
+          <h2 id="outcome">Final balances</h2>
+          <p>Expected total <strong id="target"></strong></p>
+        </div>
+        <div class="cards">
+          <article>
+            <h3>Post every delivery</h3>
+            <div class="row"><strong id="naive-total" class="value"></strong><span id="naive-result" class="badge"></span></div>
+            <p id="naive-detail"></p>
+          </article>
+          <article>
+            <h3>Check the event ID</h3>
+            <div class="row"><strong id="idempotent-total" class="value"></strong><span id="idempotent-result" class="badge"></span></div>
+            <p id="idempotent-detail"></p>
+          </article>
+        </div>
+        <p class="sr" role="status" id="announcement" aria-atomic="true"></p>
+      </section>
+
+      <section class="evidence" aria-labelledby="state">
+        <h2 id="state">What reached disk?</h2>
+        <p id="account"></p>
+        <table>
+          <caption class="sr">Sender position and account balance in each ledger</caption>
+          <thead><tr>
+            <th scope="col">Saved state</th><th scope="col">Next offset</th>
+            <th scope="col">Post all</th><th scope="col">Check ID</th>
+          </tr></thead>
+          <tbody id="snapshots"></tbody>
+        </table>
+        <p class="note">The next offset is where the worker resumes. Offset 1 means it will read the second delivery again.</p>
+      </section>
+
+      <details>
+        <summary>Compare all scenarios</summary>
+        <p id="summary"></p>
+        <table>
+          <caption class="sr">Final totals across both accounts</caption>
+          <thead><tr><th scope="col">Scenario</th><th scope="col">Post all</th><th scope="col">Check ID</th></tr></thead>
+          <tbody id="matrix"></tbody>
+        </table>
+      </details>
+      <details>
+        <summary>Reproduce the experiment</summary>
+        <p>Each run uses a synthetic stream, one worker and two local SQLite files. The worker exits at the selected point and restarts from the saved offset. The replay shows recorded results. It makes no payments.</p>
+        <p>The second ledger saves each event ID and its payment together. A repeat with the same details is skipped. A reused ID with different details is flagged for review. The reference counts each original event once.</p>
+        <p>From the project root run</p>
+        <pre><code>python -m stream_recovery.outbox --check docs/dual-store/results.json</code></pre>
+        <p><a href="https://github.com/mekala27-45/stream-recovery/blob/main/stream_recovery/outbox/README.md">Read the method and limits</a></p>
+      </details>
+    </div>
+    <footer>
+      <a href="../">← Single-database replay</a>
+      <a href="./results.json">Recorded runs · JSON ↗</a>
+      <a href="https://mekala27-45.github.io/">Ajay Mekala ↗</a>
+    </footer>
+  </main>
+</body>
+</html>

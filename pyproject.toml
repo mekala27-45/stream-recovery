@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "stream-recovery-lab"
-version = "0.1.0"
+version = "0.2.0"
 description = "Replay stream consumer failures across different SQLite transaction boundaries"
 authors = [{name = "Ajay Mekala"}]
 readme = "README.md"

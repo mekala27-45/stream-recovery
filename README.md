@@ -2,11 +2,24 @@
 
 **A consumer writes a $25 payment, then crashes. On restart, the ledger shows $107.50 instead of $82.50.** The payment reached disk. The record of processing it did not.
 
-[Try the crash replay](https://mekala27-45.github.io/stream-recovery/) · [Inspect all 36 runs](docs/report.json) · [Run Kafka and Flink](integration/) · [Download the package](https://github.com/mekala27-45/stream-recovery/releases/latest) · [Check CI](https://github.com/mekala27-45/stream-recovery/actions/workflows/recovery.yml)
+[Two databases, three crashes](https://mekala27-45.github.io/stream-recovery/dual-store/#repeat_crash) · [Single-database replay](https://mekala27-45.github.io/stream-recovery/) · [Inspect all 36 runs](docs/report.json) · [Run Kafka and Flink](integration/) · [Download the package](https://github.com/mekala27-45/stream-recovery/releases/latest) · [Check CI](https://github.com/mekala27-45/stream-recovery/actions/workflows/recovery.yml)
 
 Start at offset 1 and switch from **Split commits** to **Atomic commit**. Then try offset 3, where the same payment arrives at a new position. Both strategies recognize the saved payment ID. At offset 4, a repeated refund makes the error go in the other direction.
 
-## What failed?
+## When a single transaction cannot cover both writes
+
+What if a separate ledger saves the payment before the sender records the reply? The [two-database experiment](stream_recovery/outbox/README.md) uses a transactional outbox, a separate SQLite ledger and a worker that exits at four different commit boundaries. A fresh process resumes from the last saved position.
+
+[Replay three lost acknowledgements](https://mekala27-45.github.io/stream-recovery/dual-store/#repeat_crash). Each restart delivers the same $25 again. The naive receiver finishes with **$157.50**. A receiver that commits a unique event receipt and the posting in one transaction finishes with **$82.50**. When an ID returns with a different amount, the receiver records a conflict for review.
+
+Both strategies emptied every queue. Only the final journal exposed the five failures. Across [16 synthetic trials](docs/dual-store/results.json) with 14 forced process exits, posting every delivery matched the reference in 3 of 8 cases. Checking the ID and payload matched it in 8 of 8. [The tests](tests/test_outbox.py) also send eight simultaneous copies of one payment through separate connections.
+
+```sh
+python -m stream_recovery.outbox --scenario repeat_crash
+python -m stream_recovery.outbox --check docs/dual-store/results.json
+```
+
+## What failed in the single-database replay?
 
 Six synthetic deliveries contain five distinct events across two accounts. A Python worker exits abruptly at one of three points for each delivery. A new connection reads what SQLite persisted and resumes from the stored offset. An independent calculation counts each unique event once.
 
@@ -94,7 +107,7 @@ Use Linux, Docker, JDK 17 and Maven. The script starts a loopback-only Kafka bro
 
 ## Scope
 
-The local exercise assumes one writer, one fixed partition, one currency and a ledger in the same database as the checkpoint. It tests process exits, not power failure. The Flink test covers managed state and a source position on a local cluster. Neither test promises exactly-once side effects in an external payment API. Both keep all seen IDs. A long-running service would need a retention policy tied to its replay window.
+The single-database replay assumes one writer, one fixed partition, one currency and a ledger in the same database as the checkpoint. It tests process exits, not power failure. The outbox experiment uses two independent files on one host and one dispatcher. The Flink test covers managed state and a source position on a local cluster. These tests make no claims about external payment APIs. The replay stores retain seen IDs. A long-running service would need a retention policy tied to its replay window.
 
 Gemini proposed an initial offset-based replay. This implementation compares two commit boundaries and tracks event IDs separately so a retry at a different offset is observable.
 

@@ -1,0 +1,490 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "event_id": "pay-01",
+      "account": "A",
+      "cents": 4000
+    },
+    {
+      "event_id": "pay-02",
+      "account": "B",
+      "cents": 2500
+    },
+    {
+      "event_id": "pay-03",
+      "account": "A",
+      "cents": 1600
+    },
+    {
+      "event_id": "refund-01",
+      "account": "A",
+      "cents": -600
+    },
+    {
+      "event_id": "pay-04",
+      "account": "B",
+      "cents": 750
+    }
+  ],
+  "expected": {
+    "A": 5000,
+    "B": 3250
+  },
+  "runs": [
+    {
+      "mode": "naive",
+      "scenario": "clean",
+      "deliveries": 5,
+      "extra": null,
+      "crashes": [],
+      "final": {
+        "checkpoint": 5,
+        "balances": {
+          "A": 5000,
+          "B": 3250
+        },
+        "postings": 5,
+        "duplicates": 0,
+        "conflicts": 0
+      },
+      "matches": true
+    },
+    {
+      "mode": "naive",
+      "scenario": "before_sink_commit",
+      "deliveries": 5,
+      "extra": null,
+      "crashes": [
+        {
+          "checkpoint": 1,
+          "balances": {
+            "A": 4000,
+            "B": 0
+          },
+          "postings": 1,
+          "duplicates": 0,
+          "conflicts": 0
+        }
+      ],
+      "final": {
+        "checkpoint": 5,
+        "balances": {
+          "A": 5000,
+          "B": 3250
+        },
+        "postings": 5,
+        "duplicates": 0,
+        "conflicts": 0
+      },
+      "matches": true
+    },
+    {
+      "mode": "naive",
+      "scenario": "after_sink_commit",
+      "deliveries": 5,
+      "extra": null,
+      "crashes": [
+        {
+          "checkpoint": 1,
+          "balances": {
+            "A": 4000,
+            "B": 2500
+          },
+          "postings": 2,
+          "duplicates": 0,
+          "conflicts": 0
+        }
+      ],
+      "final": {
+        "checkpoint": 5,
+        "balances": {
+          "A": 5000,
+          "B": 5750
+        },
+        "postings": 6,
+        "duplicates": 0,
+        "conflicts": 0
+      },
+      "matches": false
+    },
+    {
+      "mode": "naive",
+      "scenario": "before_ack_commit",
+      "deliveries": 5,
+      "extra": null,
+      "crashes": [
+        {
+          "checkpoint": 1,
+          "balances": {
+            "A": 4000,
+            "B": 2500
+          },
+          "postings": 2,
+          "duplicates": 0,
+          "conflicts": 0
+        }
+      ],
+      "final": {
+        "checkpoint": 5,
+        "balances": {
+          "A": 5000,
+          "B": 5750
+        },
+        "postings": 6,
+        "duplicates": 0,
+        "conflicts": 0
+      },
+      "matches": false
+    },
+    {
+      "mode": "naive",
+      "scenario": "after_ack_commit",
+      "deliveries": 5,
+      "extra": null,
+      "crashes": [
+        {
+          "checkpoint": 2,
+          "balances": {
+            "A": 4000,
+            "B": 2500
+          },
+          "postings": 2,
+          "duplicates": 0,
+          "conflicts": 0
+        }
+      ],
+      "final": {
+        "checkpoint": 5,
+        "balances": {
+          "A": 5000,
+          "B": 3250
+        },
+        "postings": 5,
+        "duplicates": 0,
+        "conflicts": 0
+      },
+      "matches": true
+    },
+    {
+      "mode": "naive",
+      "scenario": "repeat_crash",
+      "deliveries": 5,
+      "extra": null,
+      "crashes": [
+        {
+          "checkpoint": 1,
+          "balances": {
+            "A": 4000,
+            "B": 2500
+          },
+          "postings": 2,
+          "duplicates": 0,
+          "conflicts": 0
+        },
+        {
+          "checkpoint": 1,
+          "balances": {
+            "A": 4000,
+            "B": 5000
+          },
+          "postings": 3,
+          "duplicates": 0,
+          "conflicts": 0
+        },
+        {
+          "checkpoint": 1,
+          "balances": {
+            "A": 4000,
+            "B": 7500
+          },
+          "postings": 4,
+          "duplicates": 0,
+          "conflicts": 0
+        }
+      ],
+      "final": {
+        "checkpoint": 5,
+        "balances": {
+          "A": 5000,
+          "B": 10750
+        },
+        "postings": 8,
+        "duplicates": 0,
+        "conflicts": 0
+      },
+      "matches": false
+    },
+    {
+      "mode": "naive",
+      "scenario": "duplicate",
+      "deliveries": 6,
+      "extra": {
+        "event_id": "pay-02",
+        "account": "B",
+        "cents": 2500
+      },
+      "crashes": [],
+      "final": {
+        "checkpoint": 6,
+        "balances": {
+          "A": 5000,
+          "B": 5750
+        },
+        "postings": 6,
+        "duplicates": 0,
+        "conflicts": 0
+      },
+      "matches": false
+    },
+    {
+      "mode": "naive",
+      "scenario": "conflict",
+      "deliveries": 6,
+      "extra": {
+        "event_id": "pay-02",
+        "account": "B",
+        "cents": 9900
+      },
+      "crashes": [],
+      "final": {
+        "checkpoint": 6,
+        "balances": {
+          "A": 5000,
+          "B": 13150
+        },
+        "postings": 6,
+        "duplicates": 0,
+        "conflicts": 0
+      },
+      "matches": false
+    },
+    {
+      "mode": "idempotent",
+      "scenario": "clean",
+      "deliveries": 5,
+      "extra": null,
+      "crashes": [],
+      "final": {
+        "checkpoint": 5,
+        "balances": {
+          "A": 5000,
+          "B": 3250
+        },
+        "postings": 5,
+        "duplicates": 0,
+        "conflicts": 0
+      },
+      "matches": true
+    },
+    {
+      "mode": "idempotent",
+      "scenario": "before_sink_commit",
+      "deliveries": 5,
+      "extra": null,
+      "crashes": [
+        {
+          "checkpoint": 1,
+          "balances": {
+            "A": 4000,
+            "B": 0
+          },
+          "postings": 1,
+          "duplicates": 0,
+          "conflicts": 0
+        }
+      ],
+      "final": {
+        "checkpoint": 5,
+        "balances": {
+          "A": 5000,
+          "B": 3250
+        },
+        "postings": 5,
+        "duplicates": 0,
+        "conflicts": 0
+      },
+      "matches": true
+    },
+    {
+      "mode": "idempotent",
+      "scenario": "after_sink_commit",
+      "deliveries": 5,
+      "extra": null,
+      "crashes": [
+        {
+          "checkpoint": 1,
+          "balances": {
+            "A": 4000,
+            "B": 2500
+          },
+          "postings": 2,
+          "duplicates": 0,
+          "conflicts": 0
+        }
+      ],
+      "final": {
+        "checkpoint": 5,
+        "balances": {
+          "A": 5000,
+          "B": 3250
+        },
+        "postings": 5,
+        "duplicates": 1,
+        "conflicts": 0
+      },
+      "matches": true
+    },
+    {
+      "mode": "idempotent",
+      "scenario": "before_ack_commit",
+      "deliveries": 5,
+      "extra": null,
+      "crashes": [
+        {
+          "checkpoint": 1,
+          "balances": {
+            "A": 4000,
+            "B": 2500
+          },
+          "postings": 2,
+          "duplicates": 0,
+          "conflicts": 0
+        }
+      ],
+      "final": {
+        "checkpoint": 5,
+        "balances": {
+          "A": 5000,
+          "B": 3250
+        },
+        "postings": 5,
+        "duplicates": 1,
+        "conflicts": 0
+      },
+      "matches": true
+    },
+    {
+      "mode": "idempotent",
+      "scenario": "after_ack_commit",
+      "deliveries": 5,
+      "extra": null,
+      "crashes": [
+        {
+          "checkpoint": 2,
+          "balances": {
+            "A": 4000,
+            "B": 2500
+          },
+          "postings": 2,
+          "duplicates": 0,
+          "conflicts": 0
+        }
+      ],
+      "final": {
+        "checkpoint": 5,
+        "balances": {
+          "A": 5000,
+          "B": 3250
+        },
+        "postings": 5,
+        "duplicates": 0,
+        "conflicts": 0
+      },
+      "matches": true
+    },
+    {
+      "mode": "idempotent",
+      "scenario": "repeat_crash",
+      "deliveries": 5,
+      "extra": null,
+      "crashes": [
+        {
+          "checkpoint": 1,
+          "balances": {
+            "A": 4000,
+            "B": 2500
+          },
+          "postings": 2,
+          "duplicates": 0,
+          "conflicts": 0
+        },
+        {
+          "checkpoint": 1,
+          "balances": {
+            "A": 4000,
+            "B": 2500
+          },
+          "postings": 2,
+          "duplicates": 1,
+          "conflicts": 0
+        },
+        {
+          "checkpoint": 1,
+          "balances": {
+            "A": 4000,
+            "B": 2500
+          },
+          "postings": 2,
+          "duplicates": 2,
+          "conflicts": 0
+        }
+      ],
+      "final": {
+        "checkpoint": 5,
+        "balances": {
+          "A": 5000,
+          "B": 3250
+        },
+        "postings": 5,
+        "duplicates": 3,
+        "conflicts": 0
+      },
+      "matches": true
+    },
+    {
+      "mode": "idempotent",
+      "scenario": "duplicate",
+      "deliveries": 6,
+      "extra": {
+        "event_id": "pay-02",
+        "account": "B",
+        "cents": 2500
+      },
+      "crashes": [],
+      "final": {
+        "checkpoint": 6,
+        "balances": {
+          "A": 5000,
+          "B": 3250
+        },
+        "postings": 5,
+        "duplicates": 1,
+        "conflicts": 0
+      },
+      "matches": true
+    },
+    {
+      "mode": "idempotent",
+      "scenario": "conflict",
+      "deliveries": 6,
+      "extra": {
+        "event_id": "pay-02",
+        "account": "B",
+        "cents": 9900
+      },
+      "crashes": [],
+      "final": {
+        "checkpoint": 6,
+        "balances": {
+          "A": 5000,
+          "B": 3250
+        },
+        "postings": 5,
+        "duplicates": 0,
+        "conflicts": 1
+      },
+      "matches": true
+    }
+  ]
+}
