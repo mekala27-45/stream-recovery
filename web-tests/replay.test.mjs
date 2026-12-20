@@ -54,3 +54,36 @@ test("incomplete or inconsistent evidence is rejected", () => {
     assert.throws(() => replay.indexReport(invalid), /Invalid/);
   }
 });
+
+test("failure map covers all 36 runs and deep links round trip", () => {
+  for (const mode of ["split", "atomic"]) {
+    const grid = replay.failureMap(data, mode);
+    assert.equal(grid.length, 18);
+    assert.equal(grid.filter((c) => c.mismatch).length, mode === "split" ? 5 : 0);
+    for (const cell of grid) {
+      const { offset, point } = cell.selection;
+      assert.deepEqual(
+        replay.selectionFromLink(data, "#" + [mode, offset, point].join("/")),
+        cell.selection,
+      );
+      assert.equal(cell.delta, select(offset, mode, point).delta);
+    }
+  }
+  for (const link of ["", "#atomic/6/after_commit", "#atomic/1/after_commit/x", "#foo/1/after_write"]) {
+    assert.deepEqual(replay.selectionFromLink(data, link), {
+      mode: "split",
+      offset: 1,
+      point: "after_write",
+    });
+  }
+});
+
+test("failure navigation wraps, skips the repeat and reaches the refund", () => {
+  let item = { mode: "atomic", offset: 1, point: "after_write" };
+  for (const expected of [2, 4, 5, 0, 1]) {
+    item = replay.nextFailure(data, item);
+    assert.equal(item.offset, expected);
+    assert.equal(item.mode, "split");
+    assert.equal(replay.describe(data, item).mismatch, true);
+  }
+});

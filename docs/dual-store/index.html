@@ -24,57 +24,75 @@
   </header>
   <main class="wrap" id="replay">
     <div class="intro">
-      <p class="label">SQLite · Recorded crash tests</p>
+      <p class="label">Experiment 02 · Transactional outbox</p>
       <h1>Two databases, one payment</h1>
-      <p>A worker copies payments from an outbox to a separate ledger. Choose a recorded crash to see when a retry posts the same payment twice.</p>
+      <p>The ledger saved a payment. Did the sender hear back? Step through the records and see what a retry changes.</p>
     </div>
-    <p id="loading" role="status">Loading recorded runs…</p>
-    <noscript>Enable JavaScript to explore the results or open the recorded data below.</noscript>
+    <p id="loading" role="status">Checking the saved runs…</p>
+    <noscript>View the <a href="./results.json">recorded runs</a> with JavaScript disabled.</noscript>
     <div id="lab" hidden>
-      <section class="rail" aria-labelledby="pick">
-        <div class="row">
-          <h2 id="pick">Choose a crash point</h2>
-          <span class="tag" id="event"></span>
-        </div>
-        <div id="stops" role="group" aria-label="Crash point"></div>
-        <div id="cases" role="group" aria-label="Other scenarios"></div>
-        <p class="story" id="story"></p>
-      </section>
-
-      <section aria-labelledby="outcome">
-        <div class="row heading">
-          <h2 id="outcome">Final balances</h2>
-          <p>Expected total <strong id="target"></strong></p>
-        </div>
-        <div class="cards">
-          <article>
-            <h3>Post every delivery</h3>
-            <div class="row"><strong id="naive-total" class="value"></strong><span id="naive-result" class="badge"></span></div>
-            <p id="naive-detail"></p>
-          </article>
-          <article>
-            <h3>Check the event ID</h3>
-            <div class="row"><strong id="idempotent-total" class="value"></strong><span id="idempotent-result" class="badge"></span></div>
-            <p id="idempotent-detail"></p>
-          </article>
-        </div>
-        <p class="sr" role="status" id="announcement" aria-atomic="true"></p>
-      </section>
-
-      <section class="evidence" aria-labelledby="state">
-        <h2 id="state">What reached disk?</h2>
+      <div class="desk">
+        <aside aria-labelledby="pick">
+          <h2 id="pick">Choose a failure</h2>
+          <p class="label">Exit point</p>
+          <div id="stops" role="group" aria-label="Crash point"></div>
+          <p class="label">Other scenarios</p>
+          <div id="cases" role="group" aria-label="Other scenarios"></div>
+        </aside>
+        <section class="workspace" aria-labelledby="case">
+          <div class="row">
+            <h2 id="case"></h2><span id="event"></span>
+          </div>
+          <p id="story"></p>
+          <div class="steps" role="group" aria-label="Saved snapshots" id="steps"></div>
+          <p class="scale">Account B · Saved balance in each alternative ledger</p>
+          <div id="trace" class="trace" aria-live="polite">
+            <div class="sender">
+              <span class="label">Sender</span>
+              <strong id="position"></strong>
+              <span id="action"></span>
+            </div>
+            <div class="fork" aria-hidden="true"></div>
+            <div class="banks">
+              <div class="bank">
+                <span>Post every delivery</span>
+                <strong id="left"></strong>
+                <div class="track"><i id="left-bar"></i></div>
+              </div>
+              <div class="bank">
+                <span>Check the event ID</span>
+                <strong id="right"></strong>
+                <div class="track"><i id="right-bar"></i></div>
+              </div>
+            </div>
+          </div>
+          <p id="finding"></p>
+          <div class="row heading">
+            <h2>Final balances</h2>
+            <span>Both accounts · Expected <b id="target"></b></span>
+          </div>
+          <div class="totals">
+            <div><span>Post every delivery</span><strong id="naive-total"></strong>
+              <b id="naive-result"></b><p id="naive-detail"></p></div>
+            <div><span>Check the event ID</span><strong id="idempotent-total"></strong>
+              <b id="idempotent-result"></b><p id="idempotent-detail"></p></div>
+          </div>
+          <p class="sr" role="status" id="announcement" aria-atomic="true"></p>
+        </section>
+      </div>
+      <details class="evidence">
+        <summary>What reached disk?</summary>
         <p id="account"></p>
         <table>
-          <caption class="sr">Sender position and account balance in each ledger</caption>
+          <caption class="sr">Sender position and account B balance in each ledger</caption>
           <thead><tr>
-            <th scope="col">Saved state</th><th scope="col">Next offset</th>
+            <th scope="col">Snapshot</th><th scope="col">Next offset</th>
             <th scope="col">Post all</th><th scope="col">Check ID</th>
           </tr></thead>
           <tbody id="snapshots"></tbody>
         </table>
-        <p class="note">The next offset is where the worker resumes. Offset 1 means it will read the second delivery again.</p>
-      </section>
-
+        <p>Offset 1 means the worker will read the second delivery again.</p>
+      </details>
       <details>
         <summary>Compare all scenarios</summary>
         <p id="summary"></p>

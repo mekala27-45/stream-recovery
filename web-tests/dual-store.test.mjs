@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { indexReport, describe, breakdown, snapshots } from "../docs/dual-store/app.js";
+import { indexReport, describe, breakdown, snapshots, timeline } from "../docs/dual-store/app.js";
 
 const load = () => JSON.parse(readFileSync(new URL("../docs/dual-store/results.json", import.meta.url)));
 const { pairs, payment, expected } = indexReport(load());
@@ -9,7 +9,7 @@ const { pairs, payment, expected } = indexReport(load());
 test("both ledgers share the same reference for every recorded scenario", () => {
   assert.equal(pairs.size, 8);
   const rows = [...pairs.values()];
-  assert.equal(rows.filter(pair => pair.naive.matches).length, 3);
+  assert.equal(rows.filter((pair) => pair.naive.matches).length, 3);
   for (const { naive, idempotent } of rows) {
     assert.equal(idempotent.matches, true);
     assert.equal(breakdown(idempotent, expected).value, "$82.50");
@@ -50,17 +50,53 @@ test("a new offset can carry a repeat or a conflicting amount", () => {
 
 test("the dashboard refuses incomplete, duplicated or contradictory evidence", () => {
   const mutations = [
-    report => report.runs.pop(),
-    report => { report.runs[1] = report.runs[0]; },
-    report => { report.expected.A++; },
-    report => { report.runs[0].matches = false; },
-    report => { report.runs.find(run => run.scenario === "repeat_crash").crashes[1].checkpoint++; },
-    report => { report.runs.find(run => run.scenario === "conflict").extra.cents++; },
-    report => { report.runs.find(run => run.scenario === "duplicate").final.balances.B--; },
+    (report) => report.runs.pop(),
+    (report) => {
+      report.runs[1] = report.runs[0];
+    },
+    (report) => {
+      report.expected.A++;
+    },
+    (report) => {
+      report.runs[0].matches = false;
+    },
+    (report) => {
+      report.runs.find((run) => run.scenario === "repeat_crash").crashes[1].checkpoint++;
+    },
+    (report) => {
+      report.runs.find((run) => run.scenario === "conflict").extra.cents++;
+    },
+    (report) => {
+      report.runs.find((run) => run.scenario === "duplicate").final.balances.B--;
+    },
   ];
   for (const mutate of mutations) {
     const report = load();
     mutate(report);
     assert.throws(() => indexReport(report), /inconsistent recovery evidence/);
   }
+});
+
+test("the checkpoint view shares a fixed scale and never invents intermediate writes", () => {
+  for (const pair of pairs.values()) {
+    const steps = timeline(pair);
+    assert.equal(steps.length, pair.naive.crashes.length + 1);
+    assert.equal(steps.filter((step) => step.last).length, 1);
+    assert.equal(steps.at(-1).name, "Final");
+    assert.ok(steps.every((s) => s.peak === steps[0].peak));
+    for (const [i, step] of steps.entries()) {
+      const ref = (mode) => pair[mode].crashes[i] ?? pair[mode].final;
+      assert.equal(step.offset, ref("naive").checkpoint);
+      assert.equal(step.left, ref("naive").balances.B);
+      assert.equal(step.right, ref("idempotent").balances.B);
+      assert.ok(step.peak >= Math.max(step.left, step.right));
+    }
+  }
+  const steps = timeline(pairs.get("repeat_crash"));
+  assert.deepEqual(
+    steps.map((s) => s.left - s.right),
+    [0, 2500, 5000, 7500],
+  );
+  assert.match(steps[1].note, /25.00 more/);
+  assert.match(timeline(pairs.get("conflict"))[0].note, /flagged/);
 });
