@@ -73,6 +73,11 @@
           <div class="sr" id="announcement" role="status" aria-atomic="true"></div>
         </section>
       </div>
+      <section class="compare" aria-labelledby="receipt-title">
+        <div class="section-title"><h2 id="receipt-title">Restart receipts</h2><span id="boundary"></span></div>
+        <p>Yellow marks the offsets read after restart. The underline marks the crash. Reading a delivery again only changes the balance if its ID was not saved.</p>
+        <div id="receipts"></div>
+      </section>
       <details>
         <summary>How the replay works</summary>
         <p>These are recorded SQLite runs on a synthetic stream with one partition. The next offset tells the consumer where to resume. The expected balance counts each event ID once, including refunds as negative amounts.</p>
