@@ -424,3 +424,57 @@ footer {
     font-size: clamp(0.66rem, 3.2vw, 0.82rem);
   }
 }
+
+.compare {
+  padding: 24px 0;
+}
+.compare > p {
+  max-width: 72ch;
+  margin: 10px 0 16px;
+}
+#receipts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+}
+#receipts article {
+  padding: 18px;
+  background: #fffefa;
+  border-block: 2px dashed var(--ink);
+  font: 0.93rem/1.65 var(--mono);
+}
+#receipts h3 {
+  margin: 0 0 8px;
+  font: bold 1.1rem Arial, sans-serif;
+}
+#receipts strong {
+  display: block;
+  border-top: 1px dotted;
+  padding-top: 10px;
+}
+#receipts .loss {
+  color: var(--orange);
+}
+.tape {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0 16px;
+}
+.tape span {
+  flex: 1;
+  text-align: center;
+  padding: 5px 0;
+  background: var(--paper);
+  border-bottom: 4px solid transparent;
+}
+.tape .reread {
+  background: var(--yellow);
+  font-weight: bold;
+}
+.tape .trigger {
+  border-color: var(--ink);
+}
+#boundary {
+  text-align: right;
+  font: bold 0.8rem var(--mono);
+}

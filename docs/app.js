@@ -126,6 +126,50 @@ function nextFailure(data, state) {
   return match?.selection;
 }
 
+function receipts(data, state) {
+  return modes.map((mode) => {
+    const { current, delta, mismatch } = describe(data, { ...state, mode });
+    return {
+      mode, delta, mismatch,
+      saved: total(current.at_crash),
+      final: total(current.recovered),
+      checkpoint: current.checkpoint,
+      replay: data.events.map((_, i) => i >= current.checkpoint),
+    };
+  });
+}
+
+function drawReceipts(container, data, state) {
+  container.replaceChildren(...receipts(data, state).map((row) => {
+    const slip = document.createElement("article");
+    function add(tag, value) {
+      const element = document.createElement(tag);
+      element.textContent = value;
+      slip.append(element);
+      return element;
+    }
+    add("h3", row.mode === "split" ? "Split commits" : "Atomic commit");
+    add("p", "Saved at crash  " + money(row.saved));
+    const count = row.replay.filter(Boolean).length;
+    add("p", count ? "Resume at " + row.checkpoint + " · Read " + count : "End of stream · Read 0");
+    const tape = add("div", "");
+    tape.className = "tape";
+    tape.setAttribute("aria-hidden", "true");
+    row.replay.forEach((read, i) => {
+      const tile = document.createElement("span");
+      tile.textContent = String(i).padStart(2, "0");
+      tile.className = read ? "reread" : "";
+      if (i === state.offset) tile.classList.add("trigger");
+      tape.append(tile);
+    });
+    const status = !row.mismatch ? "Balanced" : row.delta === 0 ? "Account mismatch" :
+      money(Math.abs(row.delta)) + (row.delta > 0 ? " extra" : " short");
+    const final = add("strong", "Final " + money(row.final) + " · " + status);
+    if (row.mismatch) final.className = "loss";
+    return slip;
+  }));
+}
+
 function start(data) {
   const get = (id) => document.getElementById(id);
   const choices = (name) => Array.from(document.querySelectorAll("[data-" + name + "]"));
@@ -160,6 +204,8 @@ function start(data) {
   function render() {
     const grid = failureMap(data, state.mode);
     const modeName = state.mode === "split" ? "Split" : "Atomic";
+    drawReceipts(get("receipts"), data, state);
+    get("boundary").textContent = "Offset " + state.offset + " · " + labels[points.indexOf(state.point)];
     get("cut").textContent = hints[points.indexOf(state.point)];
     get("count").textContent =
       modeName + " · " + grid.filter((item) => item.mismatch).length + "/" + grid.length + " failed";
@@ -254,7 +300,7 @@ function start(data) {
 }
 
 if (typeof module === "object")
-  module.exports = { indexReport, describe, money, failureMap, nextFailure, selectionFromLink };
+  module.exports = { receipts, indexReport, describe, money, failureMap, nextFailure, selectionFromLink };
 if (typeof document !== "undefined") {
   fetch("./report.json")
     .then((response) => {

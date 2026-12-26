@@ -6,6 +6,8 @@
 
 Start at offset 1 and switch from **Split commits** to **Atomic commit**. Then try offset 3, where the same payment arrives at a new position. Both strategies recognize the saved payment ID. At offset 4, a repeated refund makes the error go in the other direction.
 
+Under **Restart receipts**, compare the saved totals and the offsets each worker reads on restart. At offset 1 after the balance write, both workers resume at the same place. Check which one already saved the $25 payment. Then move to **After commit** and compare the yellow segments again.
+
 ## When a single transaction cannot cover both writes
 
 What if a separate ledger saves the payment before the sender records the reply? The [two-database experiment](stream_recovery/outbox/README.md) uses a transactional outbox, a separate SQLite ledger and a worker that exits at four different commit boundaries. A fresh process resumes from the last saved position.
