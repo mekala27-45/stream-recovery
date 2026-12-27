@@ -21,6 +21,28 @@ python -m stream_recovery.outbox --scenario repeat_crash
 python -m stream_recovery.outbox --check docs/dual-store/results.json
 ```
 
+## Did the tool finish or just send progress?
+
+An agent can save a progress message before a tool writes to a ledger. A finished tool can also return `None`. How should the next worker distinguish those cases?
+
+```sh
+python -m stream_recovery.outbox.resume
+python -m stream_recovery.outbox.resume --json
+```
+
+This [offline experiment](stream_recovery/outbox/resume.py) interrupts a worker four times in separate synthetic runs. After each exit, three restart rules receive independent SQLite copies of the same journal and ledger. A correct recovery posts the $25 payment once, passes the right input downstream and avoids repeating a completed call.
+
+| Saved state | Trust any event | Require a non-null output | Check a completion record |
+| --- | --- | --- | --- |
+| Progress only | Skips the payment | Posts once | Posts once |
+| Ledger committed, reply lost | Passes `None` downstream | Retries and recovers the ID | Retries and recovers the ID |
+| Completed with `None` | Reuses the result | Repeats the call | Reuses the result |
+| Completed with a receipt ID | Reuses the ID | Reuses the ID | Reuses the ID |
+
+The first two journals look identical. A completion record tells the worker when to retry. The receiver's durable receipt prevents a second posting when the first request already committed. The [tests](tests/test_workflow_resume.py) count duplicate requests separately from postings.
+
+Inspired by [SpiliosDimakopoulos's December 26 workflow report](https://github.com/google/adk-python/issues/8989). This is a standalone simulation of one fixed invocation with a new journal. It does not run ADK, migrate older histories or guarantee safe retries against arbitrary tools.
+
 ## What failed in the single-database replay?
 
 Six synthetic deliveries contain five distinct events across two accounts. A Python worker exits abruptly at one of three points for each delivery. A new connection reads what SQLite persisted and resumes from the stored offset. An independent calculation counts each unique event once.
